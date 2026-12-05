@@ -193,7 +193,12 @@ def train():
     if training_args.lang != '':
         all_dataset = []
         for lang in training_args.lang.split(','):
-            lang_dataset = load_dataset(data_args.data_path, lang)['train']
+            # MBZUAI/Bactrian-X ships a loading script. Without this flag datasets
+            # asks interactively "Do you wish to run the custom code?", which kills
+            # non-interactive (papermill/commit) runs.
+            lang_dataset = load_dataset(
+                data_args.data_path, lang, trust_remote_code=True
+            )['train']
             if data_args.max_samples_per_lang is not None:
                 num_samples = min(data_args.max_samples_per_lang, len(lang_dataset))
                 # Fixed shuffle seed: every run sees the exact same subset regardless of --seed.
