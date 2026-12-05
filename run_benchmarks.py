@@ -106,6 +106,20 @@ def run_stream(cmd):
         raise RuntimeError(f"lm_eval failed with exit code {proc.returncode}")
 
 
+def resolve_output(out_path):
+    """Return the file lm_eval actually wrote.
+
+    lm-eval 0.4.x treats an --output_path ending in .json as a name template and
+    writes `<stem>_<timestamp>.json` next to it, so the requested path itself never
+    appears.
+    """
+    if out_path.exists():
+        return out_path
+    matches = sorted(out_path.parent.glob(f"{out_path.stem}_*.json"),
+                     key=lambda p: p.stat().st_mtime)
+    return matches[-1] if matches else None
+
+
 def report(out_path):
     data = json.load(open(out_path))
     results = data.get("results", {})
@@ -145,6 +159,11 @@ def main():
             print("$", " ".join(cmd))
             continue
         run_stream(cmd)
+        written = resolve_output(out_path)
+        if written is None:
+            raise RuntimeError(f"lm_eval did not write results for {out_path.name}")
+        if written != out_path:
+            written.replace(out_path)
         report(out_path)
 
 
